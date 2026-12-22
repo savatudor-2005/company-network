@@ -1,0 +1,109 @@
+name: retea-companie
+
+topology:
+  nodes:
+    hq-r1:
+      kind: linux
+      image: retea-companie/router:latest
+      binds:
+        - configs/hq-r1/daemons:/etc/frr/daemons
+        - configs/hq-r1/frr.conf:/etc/frr/frr.conf
+        - configs/hq-r1/setup.sh:/setup.sh
+        - configs/hq-r1/dnsmasq.conf:/etc/dnsmasq.d/lab.conf
+      exec:
+        - sh /setup.sh
+    br-r1:
+      kind: linux
+      image: retea-companie/router:latest
+      binds:
+        - configs/br-r1/daemons:/etc/frr/daemons
+        - configs/br-r1/frr.conf:/etc/frr/frr.conf
+        - configs/br-r1/setup.sh:/setup.sh
+        - configs/br-r1/dnsmasq.conf:/etc/dnsmasq.d/lab.conf
+      exec:
+        - sh /setup.sh
+    isp-r1:
+      kind: linux
+      image: retea-companie/router:latest
+      binds:
+        - configs/isp-r1/daemons:/etc/frr/daemons
+        - configs/isp-r1/frr.conf:/etc/frr/frr.conf
+        - configs/isp-r1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    br-sw1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/br-sw1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    hq-sw1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/hq-sw1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    hq-it1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/hq-it1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    hq-sales1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/hq-sales1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    hq-srv1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/hq-srv1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    hq-guest1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/hq-guest1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    br-staff1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/br-staff1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    br-guest1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/br-guest1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+    inet-srv1:
+      kind: linux
+      image: ghcr.io/hellt/network-multitool:latest
+      binds:
+        - configs/inet-srv1/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+
+  links:
+    - endpoints: ["hq-r1:eth2", "br-r1:eth2"]
+    - endpoints: ["hq-r1:eth3", "isp-r1:eth1"]
+    - endpoints: ["hq-r1:eth1", "hq-sw1:eth1"]
+    - endpoints: ["hq-sw1:eth2", "hq-it1:eth1"]
+    - endpoints: ["hq-sw1:eth3", "hq-sales1:eth1"]
+    - endpoints: ["hq-sw1:eth4", "hq-srv1:eth1"]
+    - endpoints: ["hq-sw1:eth5", "hq-guest1:eth1"]
+    - endpoints: ["br-r1:eth1", "br-sw1:eth1"]
+    - endpoints: ["br-sw1:eth2", "br-staff1:eth1"]
+    - endpoints: ["br-sw1:eth3", "br-guest1:eth1"]
+    - endpoints: ["isp-r1:eth2", "inet-srv1:eth1"]

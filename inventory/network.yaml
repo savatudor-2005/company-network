@@ -1,0 +1,59 @@
+lab_name: retea-companie
+
+images:
+  router: retea-companie/router:latest
+  host: ghcr.io/hellt/network-multitool:latest
+
+sites:
+  hq:
+    name: Sediu central (București)
+    router: hq-r1
+    switch: hq-sw1
+    trunk_port: eth1
+    vlans:
+      - { id: 10, name: IT,      zone: staff,   subnet: 10.10.10.0/24, gateway: 10.10.10.1, dhcp: [100, 199] }
+      - { id: 20, name: Vanzari, zone: staff,   subnet: 10.10.20.0/24, gateway: 10.10.20.1, dhcp: [100, 199] }
+      - { id: 30, name: Servere, zone: servers, subnet: 10.10.30.0/24, gateway: 10.10.30.1 }
+      - { id: 99, name: Guest,   zone: guest,   subnet: 10.10.99.0/24, gateway: 10.10.99.1, dhcp: [100, 249] }
+  branch:
+    name: Filiala (Cluj)
+    router: br-r1
+    switch: br-sw1
+    trunk_port: eth1
+    vlans:
+      - { id: 10, name: Staff, zone: staff, subnet: 10.20.10.0/24, gateway: 10.20.10.1, dhcp: [100, 199] }
+      - { id: 99, name: Guest, zone: guest, subnet: 10.20.99.0/24, gateway: 10.20.99.1, dhcp: [100, 249] }
+
+hosts:
+  - { name: hq-it1,    site: hq,     vlan: 10 }
+  - { name: hq-sales1, site: hq,     vlan: 20 }
+  - { name: hq-srv1,   site: hq,     vlan: 30, ip: 10.10.30.10/24 }
+  - { name: hq-guest1, site: hq,     vlan: 99 }
+  - { name: br-staff1, site: branch, vlan: 10 }
+  - { name: br-guest1, site: branch, vlan: 99 }
+
+wan:
+  - { a: hq-r1, a_if: eth2, a_ip: 10.255.0.1/30, b: br-r1, b_if: eth2, b_ip: 10.255.0.2/30, ospf: true }
+  - { a: hq-r1, a_if: eth3, a_ip: 198.51.100.2/30, b: isp-r1, b_if: eth1, b_ip: 198.51.100.1/30, ospf: false }
+
+routers:
+  hq-r1:  { loopback: 10.255.255.1/32, ospf_area: 0, internet_edge: true }
+  br-r1:  { loopback: 10.255.255.2/32, ospf_area: 0 }
+
+internal_supernet: 10.0.0.0/8
+
+internet:
+  router: isp-r1
+  lan_if: eth2
+  lan_ip: 203.0.113.1/24
+  server: { name: inet-srv1, ip: 203.0.113.10/24 }
+
+policy:
+  - { from: guest,   to: staff,    action: deny,  why: "Oaspeții nu văd calculatoarele angajaților" }
+  - { from: guest,   to: servers,  action: deny,  why: "Oaspeții nu ajung la serverele interne" }
+  - { from: guest,   to: internet, action: allow, why: "Oaspeții au doar Internet" }
+  - { from: staff,   to: servers,  action: allow, why: "Angajații folosesc serverele" }
+  - { from: staff,   to: staff,    action: allow, why: "Sediul și filiala comunică între ele" }
+  - { from: staff,   to: internet, action: allow, why: "Angajații au Internet" }
+  - { from: servers, to: internet, action: allow, why: "Serverele își iau actualizări" }
+  - { from: internet, to: any,     action: deny,  why: "Nimic din Internet nu inițiază conexiuni spre interior (doar NAT de ieșire)" }

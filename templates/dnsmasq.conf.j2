@@ -1,0 +1,10 @@
+port=0
+bind-dynamic
+dhcp-authoritative
+log-dhcp
+{% for d in dhcp %}
+
+interface={{ d.iface }}
+dhcp-range=set:vlan{{ d.vlan }},{{ d.start }},{{ d.end }},{{ d.netmask }},12h
+dhcp-option=tag:vlan{{ d.vlan }},option:router,{{ d.gateway }}
+{% endfor %}

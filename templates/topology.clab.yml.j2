@@ -1,0 +1,32 @@
+name: {{ lab_name }}
+
+topology:
+  nodes:
+{% for r in routers %}
+    {{ r }}:
+      kind: linux
+      image: {{ images.router }}
+      binds:
+        - configs/{{ r }}/daemons:/etc/frr/daemons
+        - configs/{{ r }}/frr.conf:/etc/frr/frr.conf
+        - configs/{{ r }}/setup.sh:/setup.sh
+{% if r in dhcp_routers %}
+        - configs/{{ r }}/dnsmasq.conf:/etc/dnsmasq.d/lab.conf
+{% endif %}
+      exec:
+        - sh /setup.sh
+{% endfor %}
+{% for n in l2_nodes %}
+    {{ n }}:
+      kind: linux
+      image: {{ images.host }}
+      binds:
+        - configs/{{ n }}/setup.sh:/setup.sh
+      exec:
+        - sh /setup.sh
+{% endfor %}
+
+  links:
+{% for l in links %}
+    - endpoints: ["{{ l[0] }}", "{{ l[1] }}"]
+{% endfor %}

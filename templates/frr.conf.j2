@@ -1,0 +1,32 @@
+frr defaults traditional
+hostname {{ name }}
+log stdout informational
+service integrated-vtysh-config
+!
+{% for i in interfaces %}
+interface {{ i.name }}
+ description {{ i.description }}
+ ip address {{ i.ip }}
+{% if i.ospf == 'p2p' %}
+ ip ospf area {{ area }}
+ ip ospf network point-to-point
+{% elif i.ospf == 'passive' %}
+ ip ospf area {{ area }}
+ ip ospf passive
+{% endif %}
+exit
+!
+{% endfor %}
+{% if default_gw %}
+ip route 0.0.0.0/0 {{ default_gw }}
+!
+{% endif %}
+{% if ospf %}
+router ospf
+ ospf router-id {{ router_id }}
+{% if originate_default %}
+ default-information originate
+{% endif %}
+exit
+!
+{% endif %}
